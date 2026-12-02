@@ -160,6 +160,8 @@ async function main() {
       specLantai: existing.specLantai,
       specCat: existing.specCat,
       rasioUpah: existing.rasioUpah,
+      extraMaterials: existing.extraMaterials,
+      materialMode: existing.materialMode === "custom" ? "custom" : "auto",
     });
     if (!existing.rabLocked && !existing.escrowLocked) {
       await prisma.project.update({

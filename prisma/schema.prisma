@@ -91,6 +91,8 @@ model Project {
   specCat       SpecCat    @default(cat_standar)
   rasioUpah     Float       @default(0.35)
   extraMaterials Json       @default("[]")
+  /** "auto" = 5 material otomatis ikut; "custom" = kosongkan material otomatis, hanya material tambahan. */
+  materialMode   String     @default("auto")
   totalMaterial Int         @default(0)
   totalUpah     Int         @default(0)
   rabLocked     Boolean     @default(false)

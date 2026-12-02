@@ -64,7 +64,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
       changes.push("kunci RAB dibuka");
     }
 
-    const financialKeys = ["panjang", "lebar", "tinggi", "batasAnggaran", "specDinding", "specLantai", "specCat", "rasioUpah", "extraMaterials"];
+    const financialKeys = ["panjang", "lebar", "tinggi", "batasAnggaran", "specDinding", "specLantai", "specCat", "rasioUpah", "extraMaterials", "materialMode"];
     const wantsFinancial = financialKeys.some((key) => key in body);
     if (wantsFinancial && project.rabLocked && !unlockRab) {
       return NextResponse.json(
@@ -153,6 +153,15 @@ export async function PATCH(request: NextRequest, { params }: Params) {
       changes.push("material tambahan");
     }
 
+    const materialMode =
+      ("materialMode" in body ? body.materialMode : (project.materialMode as unknown)) === "custom"
+        ? "custom"
+        : "auto";
+    if ("materialMode" in body) {
+      data.materialMode = materialMode;
+      changes.push(materialMode === "custom" ? "material otomatis dikosongkan" : "material otomatis aktif");
+    }
+
     const rab = hitungRAB({
       panjang: Number(data.panjang ?? project.panjang),
       lebar: Number(data.lebar ?? project.lebar),
@@ -163,6 +172,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
       specLantai: (data.specLantai as SpecLantai) ?? project.specLantai,
       specCat: (data.specCat as SpecCat) ?? project.specCat,
       extraMaterials,
+      materialMode,
     });
     data.totalMaterial = rab.totalMaterial;
     data.totalUpah = rab.totalUpah;

@@ -58,6 +58,8 @@ export async function POST(request: NextRequest) {
       specCat: ["cat_standar", "cat_premium"].includes(body.specCat) ? body.specCat : "cat_standar",
     } as const;
 
+    const materialMode = body.materialMode === "custom" ? "custom" : "auto";
+
     const rab = hitungRAB({
       panjang,
       lebar,
@@ -65,6 +67,7 @@ export async function POST(request: NextRequest) {
       batasAnggaran,
       rasioUpah: Number(body.rasioUpah) || 0.35,
       ...specs,
+      materialMode,
     });
 
     const pemilikId = user.role === "PEMILIK" ? user.id : String(body.pemilikId ?? "");
@@ -82,6 +85,7 @@ export async function POST(request: NextRequest) {
         batasAnggaran,
         rasioUpah: Math.min(0.9, Math.max(0, Number(body.rasioUpah) || 0.35)),
         ...specs,
+        materialMode,
         totalMaterial: rab.totalMaterial,
         totalUpah: rab.totalUpah,
       },

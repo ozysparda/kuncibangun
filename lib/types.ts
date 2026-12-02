@@ -63,6 +63,8 @@ export type ProjectClient = {
   rasioUpah: number;
   /** Material tambahan kustom (item RAB ekstra). */
   extraMaterials: ExtraMaterialClient[];
+  /** "auto" = 5 material otomatis ikut; "custom" = kosongkan material otomatis. */
+  materialMode: "auto" | "custom";
   totalMaterial: number;
   totalUpah: number;
   rabLocked: boolean;
@@ -80,6 +82,7 @@ export function mapProject(raw: any): ProjectClient {
     ...raw,
     tukang: raw.tukang ?? null,
     extraMaterials: Array.isArray(raw.extraMaterials) ? raw.extraMaterials : [],
+    materialMode: raw.materialMode === "custom" ? "custom" : "auto",
     milestones: (raw.milestones ?? []).map((m: any) => ({
       ...m,
       checklist: Array.isArray(m.checklist) ? m.checklist : [],

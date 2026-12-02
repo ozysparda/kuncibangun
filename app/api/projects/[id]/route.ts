@@ -75,7 +75,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     }
 
     const isAdmin = user.role === "ADMIN";
-    const financialKeys = ["panjang", "lebar", "tinggi", "batasAnggaran", "specDinding", "specLantai", "specCat", "rasioUpah", "extraMaterials"];
+    const financialKeys = ["panjang", "lebar", "tinggi", "batasAnggaran", "specDinding", "specLantai", "specCat", "rasioUpah", "extraMaterials", "materialMode"];
     const wantsFinancialChange = financialKeys.some((key) => key in body);
 
     if (wantsFinancialChange && project.rabLocked && !isAdmin) {
@@ -124,6 +124,12 @@ export async function PATCH(request: NextRequest, { params }: Params) {
       "extraMaterials" in body ? body.extraMaterials : (project.extraMaterials as unknown),
     );
     if ("extraMaterials" in body) data.extraMaterials = extraMaterials;
+
+    const materialMode =
+      ("materialMode" in body ? body.materialMode : (project.materialMode as unknown)) === "custom"
+        ? "custom"
+        : "auto";
+    if ("materialMode" in body) data.materialMode = materialMode;
 
     let tukangId = project.tukangId;
     if ("tukangId" in body) {
@@ -174,6 +180,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
       specLantai,
       specCat,
       extraMaterials,
+      materialMode,
     });
     data.totalMaterial = rab.totalMaterial;
     data.totalUpah = rab.totalUpah;

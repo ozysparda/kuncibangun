@@ -7,12 +7,7 @@ import { ArrowLeft, ArrowRight, Loader2, Ruler, Sparkles } from "lucide-react";
 import {
   formatRupiah,
   hitungRAB,
-  SPEC_CAT_LABEL,
-  SPEC_DINDING_LABEL,
-  SPEC_LANTAI_LABEL,
-} from "@/lib/rab-calculator";
-
-export function NewProjectForm({ pemilikName }: { pemilikName: string }) {
+} from "@/lib/rab-calculator";export function NewProjectForm({ pemilikName }: { pemilikName: string }) {
   const router = useRouter();
   const [form, setForm] = useState({
     namaProyek: "Renovasi Ruang Tamu",
@@ -24,6 +19,7 @@ export function NewProjectForm({ pemilikName }: { pemilikName: string }) {
     specLantai: "keramik" as const,
     specCat: "cat_standar" as const,
     rasioUpah: 0.35,
+    materialMode: "auto" as "auto" | "custom",
   });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -133,29 +129,28 @@ export function NewProjectForm({ pemilikName }: { pemilikName: string }) {
         <div className="card p-5">
           <div className="flex items-center gap-2">
             <Sparkles className="h-4 w-4 text-amber-600" />
-            <h2 className="text-sm font-bold text-slate-900">Spesifikasi material</h2>
+            <h2 className="text-sm font-bold text-slate-900">Material</h2>
           </div>
-
-          <div className="mt-4 space-y-4">
-            <SpecGroup
-              label="Dinding"
-              value={form.specDinding}
-              options={Object.entries(SPEC_DINDING_LABEL)}
-              onChange={(v) => setForm({ ...form, specDinding: v as typeof form.specDinding })}
+          <p className="mt-1 text-[11px] leading-relaxed text-slate-400">
+            Secara default 5 material otomatis ikut dihitung. Kosongkan bila kamu hanya ingin memakai
+            material yang kamu tambahkan sendiri (tambahkan di tab <b>Tambah material</b> setelah
+            proyek dibuka). Harga acuan SK Gubernur NTB TA 2026.
+          </p>
+          <label className="mt-3 flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-[11px] leading-relaxed text-amber-800">
+            <input
+              type="checkbox"
+              className="mt-0.5 accent-[#1E3A8A]"
+              checked={form.materialMode === "custom"}
+              onChange={(e) =>
+                setForm({ ...form, materialMode: e.target.checked ? "custom" : "auto" })
+              }
             />
-            <SpecGroup
-              label="Lantai"
-              value={form.specLantai}
-              options={Object.entries(SPEC_LANTAI_LABEL)}
-              onChange={(v) => setForm({ ...form, specLantai: v as typeof form.specLantai })}
-            />
-            <SpecGroup
-              label="Cat"
-              value={form.specCat}
-              options={Object.entries(SPEC_CAT_LABEL)}
-              onChange={(v) => setForm({ ...form, specCat: v as typeof form.specCat })}
-            />
-          </div>
+            <span>
+              <b>Kosongkan material otomatis (hanya material saya)</b> — tidak menambahkan 5 item
+              otomatis (Semen, Pasir, Dinding, Lantai, Cat); RAB hanya berisi material sendiri +
+              upah. <i>Biar ga double.</i>
+            </span>
+          </label>
         </div>
       </div>
 
@@ -215,36 +210,3 @@ export function NewProjectForm({ pemilikName }: { pemilikName: string }) {
   );
 }
 
-function SpecGroup({
-  label,
-  value,
-  options,
-  onChange,
-}: {
-  label: string;
-  value: string;
-  options: [string, string][];
-  onChange: (value: string) => void;
-}) {
-  return (
-    <div>
-      <p className="label">{label}</p>
-      <div className="grid gap-2 sm:grid-cols-2">
-        {options.map(([key, text]) => (
-          <button
-            key={key}
-            type="button"
-            onClick={() => onChange(key)}
-            className={`rounded-xl border px-3 py-2.5 text-left text-xs font-semibold transition ${
-              value === key
-                ? "border-navy bg-navy-50 text-navy ring-1 ring-navy/20"
-                : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"
-            }`}
-          >
-            {text}
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-}

@@ -48,6 +48,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
     extraMaterials: Array.isArray(project.extraMaterials)
       ? (project.extraMaterials as ProjectClient["extraMaterials"])
       : [],
+    materialMode: project.materialMode === "custom" ? "custom" : "auto",
     milestones: project.milestones.map((milestone) => ({
       ...milestone,
       checklist: getChecklist(milestone.checklist),

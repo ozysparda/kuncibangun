@@ -44,6 +44,7 @@ export async function POST(_request: NextRequest, { params }: Params) {
       specLantai: project.specLantai,
       specCat: project.specCat,
       extraMaterials: sanitizeExtraMaterials(project.extraMaterials),
+      materialMode: project.materialMode === "custom" ? "custom" : "auto",
     });
 
     const milestones = MILESTONE_TEMPLATE.map((tpl) => ({

@@ -45,6 +45,8 @@ type FormState = {
   rasioUpah: number;
   /** Material tambahan kustom (item RAB ekstra). */
   extraMaterials: ExtraMaterial[];
+  /** "auto" = 5 material otomatis ikut; "custom" = kosongkan material otomatis. */
+  materialMode: "auto" | "custom";
 };
 
 export function RabTab({
@@ -74,6 +76,7 @@ export function RabTab({
     specCat: project.specCat,
     rasioUpah: project.rasioUpah,
     extraMaterials: Array.isArray(project.extraMaterials) ? project.extraMaterials : [],
+    materialMode: project.materialMode === "custom" ? "custom" : "auto",
   });
   const [status, setStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [statusText, setStatusText] = useState("");
@@ -303,6 +306,21 @@ export function RabTab({
           </p>
 
           <div className="mt-4 rounded-xl border border-slate-200 p-3">
+            <label className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-[11px] leading-relaxed text-amber-800">
+              <input
+                type="checkbox"
+                className="mt-0.5 accent-[#1E3A8A]"
+                disabled={!editable}
+                checked={form.materialMode === "custom"}
+                onChange={(e) => update("materialMode", e.target.checked ? "custom" : "auto")}
+              />
+              <span>
+                <b>Kosongkan material otomatis (hanya material saya)</b> — tidak menambahkan 5 item
+                otomatis (Semen, Pasir, Dinding, Lantai, Cat); RAB hanya berisi material yang kamu
+                tambahkan sendiri + upah. <i>Biar ga double.</i>
+              </span>
+            </label>
+
             {form.extraMaterials.length > 0 ? (
               <ul className="mt-2.5 space-y-1.5">
                 {form.extraMaterials.map((material, index) => (

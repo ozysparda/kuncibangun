@@ -75,6 +75,11 @@ export type RabInput = {
   rasioUpah: number;
   /** Material tambahan kustom; opsional agar client & server identik. */
   extraMaterials?: unknown;
+  /**
+   * "auto" (default) = 5 material otomatis (semen, pasir, dinding, lantai, cat) ikut dihitung.
+   * "custom" = kosongkan material otomatis; hanya material tambahan kustom yang dihitung.
+   */
+  materialMode?: "auto" | "custom" | string | null;
 };
 
 export type RabBreakdownItem = {
@@ -156,11 +161,11 @@ export function hitungRAB(input: RabInput): RabResult {
   const kebutuhanSemenZak = Math.ceil(luasDinding * 0.22 + luasLantai * 0.18);
   const kebutuhanPasirM3 = Math.round((luasDinding * 0.045 + luasLantai * 0.04) * 10) / 10;
 
-  const biayaSemen = kebutuhanSemenZak * HARGA_SEMEN_ZAK;
-  const biayaPasir = Math.round(kebutuhanPasirM3 * HARGA_PASIR_M3);
-  const biayaDinding = Math.round(luasDinding * HARGA_DINDING[specDinding]);
-  const biayaLantai = Math.round(luasLantai * HARGA_LANTAI[specLantai]);
-  const biayaCat = Math.round(luasDinding * HARGA_CAT[specCat]);
+  const rawBiayaSemen = kebutuhanSemenZak * HARGA_SEMEN_ZAK;
+  const rawBiayaPasir = Math.round(kebutuhanPasirM3 * HARGA_PASIR_M3);
+  const rawBiayaDinding = Math.round(luasDinding * HARGA_DINDING[specDinding]);
+  const rawBiayaLantai = Math.round(luasLantai * HARGA_LANTAI[specLantai]);
+  const rawBiayaCat = Math.round(luasDinding * HARGA_CAT[specCat]);
 
   // Material tambahan kustom: subtotal = jumlah × harga, lalu ikut ke total material & upah.
   const extraMaterials = sanitizeExtraMaterials(input.extraMaterials);
@@ -174,6 +179,14 @@ export function hitungRAB(input: RabInput): RabResult {
   }));
   const biayaEkstra = extraItems.reduce((sum, item) => sum + item.subtotal, 0);
 
+  // materialMode "custom" = kosongkan material otomatis; hanya material kustom dihitung.
+  const customOnly = input.materialMode === "custom";
+  const biayaSemen = customOnly ? 0 : rawBiayaSemen;
+  const biayaPasir = customOnly ? 0 : rawBiayaPasir;
+  const biayaDinding = customOnly ? 0 : rawBiayaDinding;
+  const biayaLantai = customOnly ? 0 : rawBiayaLantai;
+  const biayaCat = customOnly ? 0 : rawBiayaCat;
+
   const totalMaterial = biayaSemen + biayaPasir + biayaDinding + biayaLantai + biayaCat + biayaEkstra;
   const totalUpah = Math.round(totalMaterial * rasioUpah);
   const totalRAB = totalMaterial + totalUpah;
@@ -183,46 +196,50 @@ export function hitungRAB(input: RabInput): RabResult {
   const luasTotal = luasDinding + luasLantai;
 
   const breakdown: RabBreakdownItem[] = [
-    {
-      key: "semen",
-      label: "Semen",
-      volume: kebutuhanSemenZak,
-      satuan: "zak",
-      hargaSatuan: HARGA_SEMEN_ZAK,
-      subtotal: biayaSemen,
-    },
-    {
-      key: "pasir",
-      label: "Pasir Pasang",
-      volume: kebutuhanPasirM3,
-      satuan: "m³",
-      hargaSatuan: HARGA_PASIR_M3,
-      subtotal: biayaPasir,
-    },
-    {
-      key: "dinding",
-      label: `Dinding ${SPEC_DINDING_LABEL[specDinding]}`,
-      volume: luasDinding,
-      satuan: "m²",
-      hargaSatuan: HARGA_DINDING[specDinding],
-      subtotal: biayaDinding,
-    },
-    {
-      key: "lantai",
-      label: `Lantai ${SPEC_LANTAI_LABEL[specLantai]}`,
-      volume: luasLantai,
-      satuan: "m²",
-      hargaSatuan: HARGA_LANTAI[specLantai],
-      subtotal: biayaLantai,
-    },
-    {
-      key: "cat",
-      label: `Cat ${SPEC_CAT_LABEL[specCat]}`,
-      volume: luasDinding,
-      satuan: "m²",
-      hargaSatuan: HARGA_CAT[specCat],
-      subtotal: biayaCat,
-    },
+    ...(customOnly
+      ? []
+      : [
+          {
+            key: "semen",
+            label: "Semen",
+            volume: kebutuhanSemenZak,
+            satuan: "zak",
+            hargaSatuan: HARGA_SEMEN_ZAK,
+            subtotal: biayaSemen,
+          },
+          {
+            key: "pasir",
+            label: "Pasir Pasang",
+            volume: kebutuhanPasirM3,
+            satuan: "m³",
+            hargaSatuan: HARGA_PASIR_M3,
+            subtotal: biayaPasir,
+          },
+          {
+            key: "dinding",
+            label: `Dinding ${SPEC_DINDING_LABEL[specDinding]}`,
+            volume: luasDinding,
+            satuan: "m²",
+            hargaSatuan: HARGA_DINDING[specDinding],
+            subtotal: biayaDinding,
+          },
+          {
+            key: "lantai",
+            label: `Lantai ${SPEC_LANTAI_LABEL[specLantai]}`,
+            volume: luasLantai,
+            satuan: "m²",
+            hargaSatuan: HARGA_LANTAI[specLantai],
+            subtotal: biayaLantai,
+          },
+          {
+            key: "cat",
+            label: `Cat ${SPEC_CAT_LABEL[specCat]}`,
+            volume: luasDinding,
+            satuan: "m²",
+            hargaSatuan: HARGA_CAT[specCat],
+            subtotal: biayaCat,
+          },
+        ]),
     ...extraItems,
     {
       key: "upah",
@@ -236,17 +253,17 @@ export function hitungRAB(input: RabInput): RabResult {
 
   const saranHemat: string[] = [];
   if (overBudget) {
-    if (specLantai === "granit") {
+    if (!customOnly && specLantai === "granit") {
       saranHemat.push(
         `Ganti granit ke keramik: hemat Rp ${formatRupiah(luasLantai * (HARGA_LANTAI.granit - HARGA_LANTAI.keramik))}.`,
       );
     }
-    if (specDinding === "hebel") {
+    if (!customOnly && specDinding === "hebel") {
       saranHemat.push(
         `Ganti hebel ke bata merah: hemat Rp ${formatRupiah(luasDinding * (HARGA_DINDING.hebel - HARGA_DINDING.bata_merah))}.`,
       );
     }
-    if (specCat === "cat_premium") {
+    if (!customOnly && specCat === "cat_premium") {
       saranHemat.push(
         `Turun ke cat standar: hemat Rp ${formatRupiah(luasDinding * (HARGA_CAT.cat_premium - HARGA_CAT.cat_standar))}.`,
       );
