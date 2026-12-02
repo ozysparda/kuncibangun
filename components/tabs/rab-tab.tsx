@@ -13,19 +13,12 @@ import {
   Plus,
   Ruler,
   Search,
-  Sparkles,
   TrendingUp,
   Wallet,
 } from "lucide-react";
 import {
   formatRupiah,
   hitungRAB,
-  HARGA_CAT,
-  HARGA_DINDING,
-  HARGA_LANTAI,
-  SPEC_CAT_LABEL,
-  SPEC_DINDING_LABEL,
-  SPEC_LANTAI_LABEL,
   type SpecCat,
   type SpecDinding,
   type SpecLantai,
@@ -299,61 +292,17 @@ export function RabTab({
         </section>
 
         <section className="card p-5">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <Sparkles className="h-4 w-4 text-amber-600" />
-              <h2 className="text-sm font-bold text-slate-900">Spesifikasi material</h2>
-            </div>
-            <span className="badge bg-amber-50 text-amber-700">SK NTB 2026</span>
+          <div className="flex items-center gap-2">
+            <Plus className="h-4 w-4 text-amber-600" />
+            <h2 className="text-sm font-bold text-slate-900">Tambah material</h2>
           </div>
-
-          <div className="mt-4 space-y-4">
-            <SpecRow
-              label="Dinding"
-              disabled={!editable}
-              value={form.specDinding}
-              options={[
-                { key: "bata_merah", label: SPEC_DINDING_LABEL.bata_merah, price: HARGA_DINDING.bata_merah },
-                { key: "hebel", label: SPEC_DINDING_LABEL.hebel, price: HARGA_DINDING.hebel },
-              ]}
-              onChange={(v) => update("specDinding", v as SpecDinding)}
-            />
-            <SpecRow
-              label="Lantai"
-              disabled={!editable}
-              value={form.specLantai}
-              options={[
-                { key: "keramik", label: SPEC_LANTAI_LABEL.keramik, price: HARGA_LANTAI.keramik },
-                { key: "granit", label: SPEC_LANTAI_LABEL.granit, price: HARGA_LANTAI.granit },
-              ]}
-              onChange={(v) => update("specLantai", v as SpecLantai)}
-            />
-            <SpecRow
-              label="Cat"
-              disabled={!editable}
-              value={form.specCat}
-              options={[
-                { key: "cat_standar", label: SPEC_CAT_LABEL.cat_standar, price: HARGA_CAT.cat_standar },
-                { key: "cat_premium", label: SPEC_CAT_LABEL.cat_premium, price: HARGA_CAT.cat_premium },
-              ]}
-              onChange={(v) => update("specCat", v as SpecCat)}
-            />
-          </div>
-          <p className="mt-3 flex items-start gap-1.5 text-[10px] leading-relaxed text-slate-400">
-            <Info className="mt-0.5 h-3 w-3 shrink-0" />
-            Harga satuan material mengikuti SK NTB 2026 varian Pulau Lombok/Mataram. Hebel memakai
-            estimasi pasar karena tidak tercantum di SK.
+          <p className="mt-1 text-[10px] leading-relaxed text-slate-400">
+            Tambahkan material sendiri — pilih dari katalog SK 2026 (P. Lombok) di bawah atau isi
+            manual. Jadi item RAB ekstra & ikut menaikkan total material + upah. Acuan SK Gubernur
+            NTB TA 2026.
           </p>
 
           <div className="mt-4 rounded-xl border border-slate-200 p-3">
-            <p className="flex items-center gap-1.5 text-xs font-bold text-slate-800">
-              <Plus className="h-3.5 w-3.5 text-amber-600" /> Material tambahan (kustom)
-            </p>
-            <p className="mt-1 text-[10px] leading-relaxed text-slate-400">
-              Tambahkan material sendiri di luar {6} spesifikasi inti — pilih dari katalog SK 2026 di
-              bawah atau isi manual. Jadi item RAB ekstra & ikut menaikkan total material + upah.
-            </p>
-
             {form.extraMaterials.length > 0 ? (
               <ul className="mt-2.5 space-y-1.5">
                 {form.extraMaterials.map((material, index) => (
@@ -660,48 +609,6 @@ export function RabTab({
           </div>
         }
       />
-    </div>
-  );
-}
-
-function SpecRow({
-  label,
-  value,
-  options,
-  onChange,
-  disabled,
-}: {
-  label: string;
-  value: string;
-  disabled: boolean;
-  options: { key: string; label: string; price: number }[];
-  onChange: (value: string) => void;
-}) {
-  return (
-    <div>
-      <p className="label">{label}</p>
-      <div className="grid grid-cols-2 gap-2">
-        {options.map((option) => (
-          <button
-            key={option.key}
-            type="button"
-            disabled={disabled}
-            onClick={() => onChange(option.key)}
-            className={`rounded-xl border px-3 py-2.5 text-left transition disabled:cursor-not-allowed disabled:opacity-70 ${
-              value === option.key
-                ? "border-navy bg-navy-50 ring-1 ring-navy/20"
-                : "border-slate-200 bg-white hover:border-slate-300"
-            }`}
-          >
-            <span className={`block text-xs font-semibold ${value === option.key ? "text-navy" : "text-slate-700"}`}>
-              {option.label}
-            </span>
-            <span className="money block text-[10px] text-slate-400">
-              {formatRupiah(option.price)}/m²
-            </span>
-          </button>
-        ))}
-      </div>
     </div>
   );
 }
