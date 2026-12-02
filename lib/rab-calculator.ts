@@ -274,7 +274,9 @@ export function hitungRAB(input: RabInput): RabResult {
       )}.`,
     );
     saranHemat.push(
-      `Kurangi tinggi dinding 0,2 m atau luas lantai bila memungkinkan, lalu hitung ulang RAB.`,
+      customOnly
+        ? `Kurangi jumlah atau harga satuan material yang kamu tambahkan, lalu hitung ulang RAB.`
+        : `Kurangi tinggi dinding 0,2 m atau luas lantai bila memungkinkan, lalu hitung ulang RAB.`,
     );
     if (saranHemat.length === 0) {
       saranHemat.push("Naikkan batas anggaran atau kurangi volume pekerjaan.");
