@@ -67,13 +67,15 @@ Untuk Neon + Prisma di Vercel, gunakan connection string **pooled** (`-pooler`) 
 
 - `luasDinding = 2 × (panjang + lebar) × tinggi`
 - `luasLantai = panjang × lebar`
-- `semenZak = ceil(luasDinding × 0,22 + luasLantai × 0,18)` → Rp 68.000/zak
-- `pasirM3 = round((luasDinding × 0,045 + luasLantai × 0,04) × 10) / 10` → Rp 260.000/m³
-- Dinding: bata merah Rp 115.000/m², hebel Rp 145.000/m²
-- Lantai: keramik Rp 135.000/m², granit Rp 245.000/m²
-- Cat: standar Rp 42.000/m², premium Rp 68.000/m²
+- `semenZak = ceil(luasDinding × 0,22 + luasLantai × 0,18)` → Rp 87.400/zak
+- `pasirM3 = round((luasDinding × 0,045 + luasLantai × 0,04) × 10) / 10` → Rp 213.000/m³
+- Dinding: bata merah Rp 98.000/m² (70 bh × Rp 1.400), hebel Rp 145.000/m² (estimasi pasar)
+- Lantai: keramik Rp 123.000/m², granit Rp 237.000/m² (termasuk nat & perekat)
+- Cat: standar Rp 25.000/m², premium Rp 31.000/m² (termasuk plamir & siler)
 - `totalUpah = round(totalMaterial × rasioUpah)`, `totalRAB = totalMaterial + totalUpah`
 - Over-budget otomatis + saran penghematan material
+
+Harga satuan mengacu pada **Standar Harga Satuan Pemerintah Provinsi NTB Tahun Anggaran 2026** (Keputusan Gubernur NTB Nomor 100.3.3.1-324 Tahun 2025), varian Pulau Lombok/Mataram. Katalog lengkap ada di `lib/harga-material-2026.ts` dan ditampilkan di tab RAB (bisa dicari & difilter per kategori).
 
 Rumus yang sama dipakai di client (preview) dan server (penyimpanan).
 

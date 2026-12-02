@@ -42,6 +42,7 @@ type Profile = {
 export function TukangTab({
   project,
   canManage,
+  isAdmin = false,
   saveProject,
   lockEscrow,
   onEscrowLocked,
@@ -49,6 +50,7 @@ export function TukangTab({
 }: {
   project: ProjectClient;
   canManage: boolean;
+  isAdmin?: boolean;
   saveProject: (data: Record<string, unknown>) => Promise<ActionResult>;
   lockEscrow: () => Promise<ActionResult>;
   onEscrowLocked: () => void;
@@ -64,6 +66,7 @@ export function TukangTab({
 
   const rab = useMemo(() => hitungRAB(project), [project]);
   const selectedId = project.tukang?.id ?? null;
+  const lockedForUser = project.escrowLocked && !isAdmin;
 
   useEffect(() => {
     let alive = true;
@@ -85,7 +88,7 @@ export function TukangTab({
   }, [kategori, sort]);
 
   async function pilih(profile: Profile) {
-    if (!canManage || project.escrowLocked) return;
+    if (!canManage || lockedForUser) return;
     setAssigning(profile.user.id);
     const result = await saveProject({ tukangId: profile.user.id });
     setAssigning(null);
@@ -213,14 +216,14 @@ export function TukangTab({
                       ) : (
                         <button
                           type="button"
-                          disabled={!canManage || project.escrowLocked || assigning !== null}
+                          disabled={!canManage || lockedForUser || assigning !== null}
                           onClick={() => pilih(profile)}
                           className="btn-outline w-full !px-3 !py-2 text-xs sm:w-auto"
                         >
                           {assigning === profile.user.id ? (
                             <Loader2 className="h-3.5 w-3.5 animate-spin" />
                           ) : null}
-                          {project.escrowLocked ? "Escrow terkunci" : "Pilih mandor"}
+                          {lockedForUser ? "Escrow terkunci" : "Pilih mandor"}
                         </button>
                       )}
                     </div>
@@ -316,7 +319,7 @@ export function TukangTab({
             </div>
           </section>
 
-          {selectedId && canManage && !project.escrowLocked ? (
+          {selectedId && canManage && !lockedForUser ? (
             <button
               type="button"
               onClick={async () => {

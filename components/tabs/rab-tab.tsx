@@ -4,12 +4,14 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
   BadgeCheck,
-  Calculator,
+  BookOpen,
   CheckCircle2,
   Info,
   Loader2,
   Lock,
+  Package,
   Ruler,
+  Search,
   Sparkles,
   TrendingUp,
   Wallet,
@@ -27,6 +29,12 @@ import {
   type SpecDinding,
   type SpecLantai,
 } from "@/lib/rab-calculator";
+import {
+  HARGA_MATERIAL_2026,
+  KATEGORI_MATERIAL,
+  SUMBER_HARGA_2026,
+  type MaterialCategory,
+} from "@/lib/harga-material-2026";
 import type { ProjectClient } from "@/lib/types";
 import type { ActionResult } from "@/components/project-workspace";
 import { ConfirmDialog } from "@/components/ui";
@@ -45,6 +53,7 @@ type FormState = {
 export function RabTab({
   project,
   canEdit,
+  allowLockedEdit = false,
   saveProject,
   lockRab,
   onLocked,
@@ -52,6 +61,7 @@ export function RabTab({
 }: {
   project: ProjectClient;
   canEdit: boolean;
+  allowLockedEdit?: boolean;
   saveProject: (data: Record<string, unknown>) => Promise<ActionResult>;
   lockRab: () => Promise<ActionResult>;
   onLocked: () => void;
@@ -75,7 +85,7 @@ export function RabTab({
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const latestRef = useRef(form);
   const locked = project.rabLocked;
-  const editable = canEdit && !locked;
+  const editable = canEdit && (!locked || allowLockedEdit);
 
   const rab = useMemo(() => hitungRAB(form), [form]);
 
@@ -136,8 +146,9 @@ export function RabTab({
             <div className="text-xs leading-relaxed text-navy">
               <p className="font-bold">RAB sudah dikunci</p>
               <p className="mt-0.5 text-navy/80">
-                Dimensi, spesifikasi, dan batas anggaran tidak bisa diubah. Hubungi admin bila perlu
-                membuka kunci sebelum ada termin yang cair.
+                {allowLockedEdit
+                  ? "Mode admin: kamu tetap bisa mengubah data. Setiap perubahan finansial akan otomatis membuka kunci RAB, menghapus 3 termin, dan mengosongkan escrow — kunci ulang setelah koreksi selesai."
+                  : "Dimensi, spesifikasi, dan batas anggaran tidak bisa diubah. Hubungi admin bila perlu membuka kunci sebelum ada termin yang cair."}
               </p>
             </div>
           </div>
@@ -233,9 +244,12 @@ export function RabTab({
         </section>
 
         <section className="card p-5">
-          <div className="flex items-center gap-2">
-            <Sparkles className="h-4 w-4 text-amber-600" />
-            <h2 className="text-sm font-bold text-slate-900">Spesifikasi material</h2>
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Sparkles className="h-4 w-4 text-amber-600" />
+              <h2 className="text-sm font-bold text-slate-900">Spesifikasi material</h2>
+            </div>
+            <span className="badge bg-amber-50 text-amber-700">SK NTB 2026</span>
           </div>
 
           <div className="mt-4 space-y-4">
@@ -270,6 +284,11 @@ export function RabTab({
               onChange={(v) => update("specCat", v as SpecCat)}
             />
           </div>
+          <p className="mt-3 flex items-start gap-1.5 text-[10px] leading-relaxed text-slate-400">
+            <Info className="mt-0.5 h-3 w-3 shrink-0" />
+            Harga satuan material mengikuti SK NTB 2026 varian Pulau Lombok/Mataram. Hebel memakai
+            estimasi pasar karena tidak tercantum di SK.
+          </p>
         </section>
 
         <section className="card p-5">
@@ -433,6 +452,8 @@ export function RabTab({
         </div>
       </div>
 
+      <MaterialCatalog />
+
       <ConfirmDialog
         open={confirmLock}
         onClose={() => setConfirmLock(false)}
@@ -513,5 +534,113 @@ function Metric({ label, value }: { label: string; value: string }) {
       <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">{label}</p>
       <p className="money mt-0.5 text-sm font-bold text-slate-800">{value}</p>
     </div>
+  );
+}
+
+const KATEGORI_OPTIONS: (MaterialCategory | "Semua")[] = ["Semua", ...KATEGORI_MATERIAL];
+
+function MaterialCatalog() {
+  const [query, setQuery] = useState("");
+  const [kategori, setKategori] = useState<MaterialCategory | "Semua">("Semua");
+
+  const items = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return HARGA_MATERIAL_2026.filter((material) => {
+      if (kategori !== "Semua" && material.kategori !== kategori) return false;
+      if (!q) return true;
+      return (
+        material.nama.toLowerCase().includes(q) ||
+        (material.catatan ?? "").toLowerCase().includes(q) ||
+        material.kategori.toLowerCase().includes(q)
+      );
+    });
+  }, [query, kategori]);
+
+  return (
+    <section className="card p-5 lg:col-span-2 print:hidden">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex items-start gap-2">
+          <BookOpen className="mt-0.5 h-4 w-4 shrink-0 text-navy" />
+          <div>
+            <h2 className="text-sm font-bold text-slate-900">Katalog harga material 2026</h2>
+            <p className="mt-1 max-w-2xl text-[11px] leading-relaxed text-slate-500">
+              Acuan {SUMBER_HARGA_2026.judul} — {SUMBER_HARGA_2026.tentang}. Harga satuan material
+              (belum termasuk upah &amp; angkut), varian {SUMBER_HARGA_2026.wilayah}.
+            </p>
+          </div>
+        </div>
+        <span className="badge bg-navy-50 text-navy">
+          <Package className="h-3 w-3" /> {HARGA_MATERIAL_2026.length} material
+        </span>
+      </div>
+
+      <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center">
+        <div className="relative flex-1">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+          <input
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Cari material, mis. semen, keramik, cat…"
+            aria-label="Cari material 2026"
+            className="input pl-9"
+          />
+        </div>
+        <p className="money shrink-0 text-[11px] text-slate-400">
+          {items.length} dari {HARGA_MATERIAL_2026.length} material
+        </p>
+      </div>
+
+      <div className="-mx-1 mt-3 flex gap-1.5 overflow-x-auto px-1 pb-1">
+        {KATEGORI_OPTIONS.map((item) => (
+          <button
+            key={item}
+            type="button"
+            onClick={() => setKategori(item)}
+            className={`shrink-0 rounded-full border px-2.5 py-1 text-[10px] font-semibold transition ${
+              kategori === item
+                ? "border-navy bg-navy text-white"
+                : "border-slate-200 bg-white text-slate-500 hover:border-navy/40 hover:text-navy"
+            }`}
+          >
+            {item}
+          </button>
+        ))}
+      </div>
+
+      <div className="mt-3 max-h-[22rem] overflow-y-auto rounded-xl border border-slate-100">
+        {items.length === 0 ? (
+          <p className="px-3 py-10 text-center text-xs text-slate-400">
+            Tidak ada material yang cocok dengan pencarian.
+          </p>
+        ) : (
+          <ul className="divide-y divide-slate-100">
+            {items.map((material) => (
+              <li
+                key={`${material.nama}-${material.satuan}-${material.harga}`}
+                className="flex items-center justify-between gap-3 px-3 py-2"
+              >
+                <div className="min-w-0">
+                  <p className="truncate text-xs font-medium text-slate-700">{material.nama}</p>
+                  <p className="text-[10px] text-slate-400">
+                    {material.kategori}
+                    {material.catatan ? ` · ${material.catatan}` : ""} · per {material.satuan}
+                  </p>
+                </div>
+                <p className="money shrink-0 text-xs font-bold text-slate-900">
+                  {formatRupiah(material.harga)}
+                </p>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      <p className="mt-3 flex items-start gap-1.5 text-[10px] leading-relaxed text-slate-400">
+        <Info className="mt-0.5 h-3 w-3 shrink-0" />
+        SK menetapkan harga satuan tertinggi belanja pemerintah; harga pasar bisa lebih rendah.
+        Hebel/bata ringan tidak tercantum di SK 2026 sehingga memakai estimasi pasar Mataram.
+      </p>
+    </section>
   );
 }

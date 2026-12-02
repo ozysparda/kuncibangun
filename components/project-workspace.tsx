@@ -250,6 +250,7 @@ export function ProjectWorkspace({
           <RabTab
             project={project}
             canEdit={canManage}
+            allowLockedEdit={isAdmin}
             saveProject={saveProject}
             lockRab={lockRab}
             onLocked={() => setTab("tukang")}
@@ -261,6 +262,7 @@ export function ProjectWorkspace({
           <TukangTab
             project={project}
             canManage={canManage}
+            isAdmin={isAdmin}
             saveProject={saveProject}
             lockEscrow={lockEscrow}
             onEscrowLocked={() => setTab("progres")}

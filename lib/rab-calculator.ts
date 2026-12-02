@@ -1,23 +1,37 @@
 // KunciBangun — kalkulator RAB bersama (client & server)
 // Semua rumus koefisien sipil, harga satuan, dan deteksi over-budget
 // WAJIB identik antara tampilan client dan penyimpanan server.
+//
+// Harga satuan material mengacu pada Standar Harga Satuan Pemerintah
+// Provinsi NTB Tahun Anggaran 2026 (Keputusan Gubernur NTB Nomor
+// 100.3.3.1-324 Tahun 2025), varian Pulau Lombok/Mataram.
+// Lihat lib/harga-material-2026.ts untuk daftar lengkap + sumbernya.
 
-export const HARGA_SEMEN_ZAK = 68_000;
-export const HARGA_PASIR_M3 = 260_000;
+import { HARGA_2026 } from "./harga-material-2026";
 
+export const HARGA_SEMEN_ZAK = HARGA_2026.semenZak; // Semen PC (P. Lombok) Rp 87.400/zak
+export const HARGA_PASIR_M3 = HARGA_2026.pasirPasangM3; // Pasir pasang (P. Lombok) Rp 213.000/m³
+
+// Harga terpasang per m² (material saja, upah dihitung terpisah).
+// Bata merah: 70 bh/m² × Rp 1.400 = Rp 98.000 (mortar dihitung di baris semen & pasir).
+// Hebel tidak tercantum di SK 2026 — memakai estimasi pasar Mataram.
 export const HARGA_DINDING = {
-  bata_merah: 115_000,
+  bata_merah: 98_000,
   hebel: 145_000,
 } as const;
 
+// Keramik kw I polos Rp 85.200 + nat Rp 20.800 + perekat Rp 17.000 ≈ Rp 123.000/m².
+// Granit Indogress Rp 199.500 + nat Rp 20.800 + perekat Rp 17.000 ≈ Rp 237.000/m².
 export const HARGA_LANTAI = {
-  keramik: 135_000,
-  granit: 245_000,
+  keramik: 123_000,
+  granit: 237_000,
 } as const;
 
+// Cat interior Rp 46.300/kg (≈5 m²/kg) + plamir + siler ≈ Rp 25.000/m².
+// Mutu menengah Rp 78.200/kg + plamir + siler ≈ Rp 31.000/m².
 export const HARGA_CAT = {
-  cat_standar: 42_000,
-  cat_premium: 68_000,
+  cat_standar: 25_000,
+  cat_premium: 31_000,
 } as const;
 
 export const SPEC_DINDING_LABEL: Record<keyof typeof HARGA_DINDING, string> = {

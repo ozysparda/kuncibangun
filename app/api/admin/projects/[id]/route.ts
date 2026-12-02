@@ -37,6 +37,18 @@ export async function PATCH(request: NextRequest, { params }: Params) {
       changes.push("nama proyek");
     }
 
+    if ("pemilikId" in body && body.pemilikId) {
+      const nextPemilikId = String(body.pemilikId);
+      if (nextPemilikId !== project.pemilikId) {
+        const calon = await prisma.user.findUnique({ where: { id: nextPemilikId } });
+        if (!calon || calon.role !== "PEMILIK") {
+          return badRequest("Pemilik proyek yang dipilih tidak valid.");
+        }
+        data.pemilikId = nextPemilikId;
+        changes.push(`pemilik → ${calon.name}`);
+      }
+    }
+
     let unlockRab = false;
     if ("rabLocked" in body && body.rabLocked === false && project.rabLocked) {
       const released = project.milestones.filter((m) => m.status === "RELEASED").length;
@@ -63,7 +75,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
 
     let finalTukangId = project.tukangId;
     if ("tukangId" in body) {
-      if (project.escrowLocked) {
+      if (project.escrowLocked && body.escrowLocked !== false) {
         return NextResponse.json(
           { error: "Escrow sudah terkunci. Buka kunci escrow sebelum mengganti mandor." },
           { status: 409 },

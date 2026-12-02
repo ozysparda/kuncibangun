@@ -151,7 +151,27 @@ async function main() {
     });
     console.log(`Proyek demo dibuat: ${project.namaProyek} (RAB Rp ${rab.totalRAB.toLocaleString("id-ID")})`);
   } else {
-    console.log("Proyek demo sudah ada, dilewati.");
+    const rab = hitungRAB({
+      panjang: existing.panjang,
+      lebar: existing.lebar,
+      tinggi: existing.tinggi,
+      batasAnggaran: existing.batasAnggaran,
+      specDinding: existing.specDinding,
+      specLantai: existing.specLantai,
+      specCat: existing.specCat,
+      rasioUpah: existing.rasioUpah,
+    });
+    if (!existing.rabLocked && !existing.escrowLocked) {
+      await prisma.project.update({
+        where: { id: existing.id },
+        data: { totalMaterial: rab.totalMaterial, totalUpah: rab.totalUpah },
+      });
+      console.log(
+        `Proyek demo diperbarui dengan harga 2026: RAB Rp ${rab.totalRAB.toLocaleString("id-ID")}`,
+      );
+    } else {
+      console.log("Proyek demo sudah ada dan terkunci, total RAB tidak diubah.");
+    }
   }
 
   // Pastikan template milestone tersedia di konstanta; dipakai saat lock RAB.

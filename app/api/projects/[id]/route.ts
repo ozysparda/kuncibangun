@@ -74,14 +74,25 @@ export async function PATCH(request: NextRequest, { params }: Params) {
       data.namaProyek = body.namaProyek.trim().slice(0, 120);
     }
 
+    const isAdmin = user.role === "ADMIN";
     const financialKeys = ["panjang", "lebar", "tinggi", "batasAnggaran", "specDinding", "specLantai", "specCat", "rasioUpah"];
     const wantsFinancialChange = financialKeys.some((key) => key in body);
 
-    if (wantsFinancialChange && project.rabLocked) {
+    if (wantsFinancialChange && project.rabLocked && !isAdmin) {
       return NextResponse.json(
         { error: "RAB sudah dikunci. Buka kunci lewat panel admin sebelum mengubah dimensi/material." },
         { status: 409 },
       );
+    }
+
+    if (wantsFinancialChange && project.rabLocked && isAdmin) {
+      const released = project.milestones.some((m) => m.status === "RELEASED");
+      if (released) {
+        return NextResponse.json(
+          { error: "Tidak bisa mengubah data finansial: sudah ada termin yang dicairkan." },
+          { status: 409 },
+        );
+      }
     }
 
     const panjang = clamp(parseNumber(body.panjang, project.panjang), 0.5, 100);
@@ -111,11 +122,20 @@ export async function PATCH(request: NextRequest, { params }: Params) {
 
     let tukangId = project.tukangId;
     if ("tukangId" in body) {
-      if (project.escrowLocked) {
+      if (project.escrowLocked && !isAdmin) {
         return NextResponse.json(
           { error: "Dana escrow sudah dikunci. Mandor tidak dapat diganti." },
           { status: 409 },
         );
+      }
+      if (project.escrowLocked && isAdmin) {
+        const released = project.milestones.some((m) => m.status === "RELEASED");
+        if (released) {
+          return NextResponse.json(
+            { error: "Tidak bisa mengganti mandor: sudah ada termin yang dicairkan." },
+            { status: 409 },
+          );
+        }
       }
       const nextTukangId = body.tukangId ? String(body.tukangId) : null;
       if (nextTukangId) {
@@ -151,6 +171,30 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     });
     data.totalMaterial = rab.totalMaterial;
     data.totalUpah = rab.totalUpah;
+
+    if (wantsFinancialChange && project.rabLocked && isAdmin) {
+      const updated = await prisma.$transaction(async (tx) => {
+        const next = await tx.project.update({
+          where: { id },
+          data: {
+            ...data,
+            rabLocked: false,
+            escrowLocked: false,
+          },
+        });
+        await tx.milestone.deleteMany({ where: { projectId: id } });
+        await tx.auditLog.create({
+          data: {
+            projectId: id,
+            badge: "Admin",
+            tone: "amber",
+            description: `Admin ${user.name ?? ""} mengubah data finansial saat RAB terkunci. RAB/escrow dibuka dan termin direset untuk dikunci ulang.`.trim(),
+          },
+        });
+        return next;
+      });
+      return NextResponse.json({ ...updated, rab, tukangId });
+    }
 
     const updated = await prisma.project.update({ where: { id }, data });
 

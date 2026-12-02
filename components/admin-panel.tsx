@@ -437,6 +437,7 @@ export function AdminPanel({
           key={projectModal.id}
           project={projectModal}
           tukangOptions={users.filter((u) => u.role === "TUKANG" && u.tukangProfile)}
+          pemilikOptions={users.filter((u) => u.role === "PEMILIK")}
           onClose={() => setProjectModal(null)}
           onSaved={async (message) => {
             setProjectModal(null);
@@ -763,11 +764,13 @@ function UserModal({
 function ProjectModal({
   project,
   tukangOptions,
+  pemilikOptions,
   onClose,
   onSaved,
 }: {
   project: AdminProject;
   tukangOptions: AdminUser[];
+  pemilikOptions: AdminUser[];
   onClose: () => void;
   onSaved: (message: string) => void;
 }) {
@@ -782,6 +785,7 @@ function ProjectModal({
     specCat: project.specCat,
     rasioUpah: project.rasioUpah,
     tukangId: project.tukang?.id ?? "",
+    pemilikId: project.pemilik.id,
     bukaRab: false,
     bukaEscrow: false,
   });
@@ -798,6 +802,7 @@ function ProjectModal({
     try {
       const body: Record<string, unknown> = {
         namaProyek: form.namaProyek,
+        pemilikId: form.pemilikId,
       };
       if (!financialDisabled) {
         body.panjang = form.panjang;
@@ -838,6 +843,21 @@ function ProjectModal({
             onChange={(e) => setForm({ ...form, namaProyek: e.target.value })}
             required
           />
+        </div>
+
+        <div>
+          <label className="label">Pemilik proyek</label>
+          <select
+            className="select"
+            value={form.pemilikId}
+            onChange={(e) => setForm({ ...form, pemilikId: e.target.value })}
+          >
+            {pemilikOptions.map((pemilik) => (
+              <option key={pemilik.id} value={pemilik.id}>
+                {pemilik.name} · {pemilik.email}
+              </option>
+            ))}
+          </select>
         </div>
 
         {project.rabLocked ? (
@@ -945,7 +965,7 @@ function ProjectModal({
             <label className="label">Mandor</label>
             <select
               className="select"
-              disabled={financialDisabled || project.escrowLocked}
+              disabled={financialDisabled || (project.escrowLocked && !form.bukaEscrow)}
               value={form.tukangId}
               onChange={(e) => setForm({ ...form, tukangId: e.target.value })}
             >
