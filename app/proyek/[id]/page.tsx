@@ -45,6 +45,9 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
     ...project,
     createdAt: project.createdAt.toISOString(),
     updatedAt: project.updatedAt.toISOString(),
+    extraMaterials: Array.isArray(project.extraMaterials)
+      ? (project.extraMaterials as ProjectClient["extraMaterials"])
+      : [],
     milestones: project.milestones.map((milestone) => ({
       ...milestone,
       checklist: getChecklist(milestone.checklist),

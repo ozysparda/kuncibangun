@@ -90,6 +90,7 @@ model Project {
   specLantai    SpecLantai @default(keramik)
   specCat       SpecCat    @default(cat_standar)
   rasioUpah     Float       @default(0.35)
+  extraMaterials Json       @default("[]")
   totalMaterial Int         @default(0)
   totalUpah     Int         @default(0)
   rabLocked     Boolean     @default(false)

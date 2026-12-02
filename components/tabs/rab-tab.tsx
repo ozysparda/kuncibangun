@@ -10,6 +10,7 @@ import {
   Loader2,
   Lock,
   Package,
+  Plus,
   Ruler,
   Search,
   Sparkles,
@@ -28,6 +29,7 @@ import {
   type SpecCat,
   type SpecDinding,
   type SpecLantai,
+  type ExtraMaterial,
 } from "@/lib/rab-calculator";
 import {
   HARGA_MATERIAL_2026,
@@ -48,6 +50,8 @@ type FormState = {
   specLantai: SpecLantai;
   specCat: SpecCat;
   rasioUpah: number;
+  /** Material tambahan kustom (item RAB ekstra). */
+  extraMaterials: ExtraMaterial[];
 };
 
 export function RabTab({
@@ -76,6 +80,7 @@ export function RabTab({
     specLantai: project.specLantai,
     specCat: project.specCat,
     rasioUpah: project.rasioUpah,
+    extraMaterials: Array.isArray(project.extraMaterials) ? project.extraMaterials : [],
   });
   const [status, setStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [statusText, setStatusText] = useState("");
@@ -122,6 +127,56 @@ export function RabTab({
   function update<K extends keyof FormState>(key: K, value: FormState[K]) {
     dirtyRef.current = true;
     setForm((prev) => ({ ...prev, [key]: value }));
+  }
+
+  const [custom, setCustom] = useState({
+    nama: "",
+    satuan: "",
+    harga: "",
+    jumlah: "1",
+    kategori: "",
+  });
+  const [catalogPick, setCatalogPick] = useState("");
+
+  function addExtraMaterial() {
+    const nama = custom.nama.trim();
+    if (!nama) return;
+    const hargaNum = Number(custom.harga);
+    const jumlahNum = Number(custom.jumlah);
+    const next: ExtraMaterial[] = [
+      ...form.extraMaterials,
+      {
+        nama,
+        satuan: custom.satuan.trim() || "unit",
+        harga: Number.isFinite(hargaNum) ? Math.max(0, hargaNum) : 0,
+        jumlah: Number.isFinite(jumlahNum) ? Math.max(0, jumlahNum) : 1,
+        kategori: custom.kategori.trim() || undefined,
+      },
+    ];
+    update("extraMaterials", next);
+    setCustom({ nama: "", satuan: "", harga: "", jumlah: "1", kategori: "" });
+    setCatalogPick("");
+  }
+
+  function removeExtraMaterial(index: number) {
+    update(
+      "extraMaterials",
+      form.extraMaterials.filter((_, i) => i !== index),
+    );
+  }
+
+  function pickCatalogMaterial(key: string) {
+    setCatalogPick(key);
+    if (!key) return;
+    const item = HARGA_MATERIAL_2026.find((m) => `${m.nama}|${m.satuan}|${m.harga}` === key);
+    if (!item) return;
+    setCustom((prev) => ({
+      ...prev,
+      nama: item.nama,
+      satuan: item.satuan,
+      harga: String(item.harga),
+      kategori: item.kategori,
+    }));
   }
 
   async function handleLock() {
@@ -289,6 +344,129 @@ export function RabTab({
             Harga satuan material mengikuti SK NTB 2026 varian Pulau Lombok/Mataram. Hebel memakai
             estimasi pasar karena tidak tercantum di SK.
           </p>
+
+          <div className="mt-4 rounded-xl border border-slate-200 p-3">
+            <p className="flex items-center gap-1.5 text-xs font-bold text-slate-800">
+              <Plus className="h-3.5 w-3.5 text-amber-600" /> Material tambahan (kustom)
+            </p>
+            <p className="mt-1 text-[10px] leading-relaxed text-slate-400">
+              Tambahkan material sendiri di luar {6} spesifikasi inti — pilih dari katalog SK 2026 di
+              bawah atau isi manual. Jadi item RAB ekstra & ikut menaikkan total material + upah.
+            </p>
+
+            {form.extraMaterials.length > 0 ? (
+              <ul className="mt-2.5 space-y-1.5">
+                {form.extraMaterials.map((material, index) => (
+                  <li
+                    key={`${material.nama}-${index}`}
+                    className="flex items-center justify-between gap-2 rounded-lg bg-slate-50 px-2.5 py-1.5"
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate text-[11px] font-semibold text-slate-700">{material.nama}</p>
+                      <p className="money text-[10px] text-slate-400">
+                        {material.jumlah.toLocaleString("id-ID")} {material.satuan} × {formatRupiah(material.harga)}
+                        {material.kategori ? ` · ${material.kategori}` : ""}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="money text-[11px] font-bold text-slate-900">
+                        {formatRupiah(Math.round(material.jumlah * material.harga))}
+                      </span>
+                      <button
+                        type="button"
+                        disabled={!editable}
+                        onClick={() => removeExtraMaterial(index)}
+                        className="rounded-md px-1.5 py-0.5 text-[10px] font-semibold text-red-600 hover:bg-red-50 disabled:opacity-50"
+                        aria-label={`Hapus ${material.nama}`}
+                      >
+                        Hapus
+                      </button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+
+            <div className="mt-3 space-y-2">
+              <label className="block text-[10px] font-semibold uppercase tracking-wide text-slate-400" htmlFor="pick-catalog">
+                Pilih dari katalog SK 2026 (opsional)
+              </label>
+              <select
+                id="pick-catalog"
+                className="select"
+                disabled={!editable}
+                value={catalogPick}
+                onChange={(e) => pickCatalogMaterial(e.target.value)}
+              >
+                <option value="">— Isi manual —</option>
+                {HARGA_MATERIAL_2026.map((m) => (
+                  <option key={`${m.nama}|${m.satuan}|${m.harga}`} value={`${m.nama}|${m.satuan}|${m.harga}`}>
+                    {m.nama} · {formatRupiah(m.harga)}/{m.satuan}
+                  </option>
+                ))}
+              </select>
+
+              <div className="grid grid-cols-2 gap-2">
+                <div className="col-span-2">
+                  <label className="sr-only" htmlFor="custom-nama">Nama material</label>
+                  <input
+                    id="custom-nama"
+                    className="input"
+                    placeholder="Nama material"
+                    disabled={!editable}
+                    value={custom.nama}
+                    onChange={(e) => setCustom({ ...custom, nama: e.target.value })}
+                  />
+                </div>
+                <input
+                  aria-label="Satuan"
+                  className="input"
+                  placeholder="Satuan (m², kg, zak…)"
+                  disabled={!editable}
+                  value={custom.satuan}
+                  onChange={(e) => setCustom({ ...custom, satuan: e.target.value })}
+                />
+                <input
+                  aria-label="Kategori"
+                  className="input"
+                  placeholder="Kategori (opsional)"
+                  disabled={!editable}
+                  value={custom.kategori}
+                  onChange={(e) => setCustom({ ...custom, kategori: e.target.value })}
+                />
+                <input
+                  aria-label="Harga satuan"
+                  type="number"
+                  min={0}
+                  className="input money"
+                  placeholder="Harga satuan (Rp)"
+                  disabled={!editable}
+                  value={custom.harga}
+                  onChange={(e) => setCustom({ ...custom, harga: e.target.value })}
+                />
+                <input
+                  aria-label="Jumlah"
+                  type="number"
+                  min={0}
+                  step={0.1}
+                  className="input money"
+                  placeholder="Jumlah"
+                  disabled={!editable}
+                  value={custom.jumlah}
+                  onChange={(e) => setCustom({ ...custom, jumlah: e.target.value })}
+                />
+              </div>
+
+              <button
+                type="button"
+                disabled={!editable || !custom.nama.trim()}
+                onClick={addExtraMaterial}
+                className="btn-outline w-full !px-3 !py-2 text-xs disabled:opacity-50"
+              >
+                <Plus className="h-3.5 w-3.5" /> Tambah material
+              </button>
+            </div>
+          </div>
         </section>
 
         <section className="card p-5">

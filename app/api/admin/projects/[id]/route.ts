@@ -8,7 +8,7 @@ import {
   notFound,
   serverError,
 } from "@/lib/authz";
-import { hitungRAB, type SpecCat, type SpecDinding, type SpecLantai } from "@/lib/rab-calculator";
+import { hitungRAB, sanitizeExtraMaterials, type SpecCat, type SpecDinding, type SpecLantai } from "@/lib/rab-calculator";
 import { catatAudit } from "@/lib/audit";
 
 export const dynamic = "force-dynamic";
@@ -64,7 +64,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
       changes.push("kunci RAB dibuka");
     }
 
-    const financialKeys = ["panjang", "lebar", "tinggi", "batasAnggaran", "specDinding", "specLantai", "specCat", "rasioUpah"];
+    const financialKeys = ["panjang", "lebar", "tinggi", "batasAnggaran", "specDinding", "specLantai", "specCat", "rasioUpah", "extraMaterials"];
     const wantsFinancial = financialKeys.some((key) => key in body);
     if (wantsFinancial && project.rabLocked && !unlockRab) {
       return NextResponse.json(
@@ -145,6 +145,14 @@ export async function PATCH(request: NextRequest, { params }: Params) {
       changes.push("spesifikasi cat");
     }
 
+    const extraMaterials = sanitizeExtraMaterials(
+      "extraMaterials" in body ? body.extraMaterials : (project.extraMaterials as unknown),
+    );
+    if ("extraMaterials" in body) {
+      data.extraMaterials = extraMaterials;
+      changes.push("material tambahan");
+    }
+
     const rab = hitungRAB({
       panjang: Number(data.panjang ?? project.panjang),
       lebar: Number(data.lebar ?? project.lebar),
@@ -154,6 +162,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
       specDinding: (data.specDinding as SpecDinding) ?? project.specDinding,
       specLantai: (data.specLantai as SpecLantai) ?? project.specLantai,
       specCat: (data.specCat as SpecCat) ?? project.specCat,
+      extraMaterials,
     });
     data.totalMaterial = rab.totalMaterial;
     data.totalUpah = rab.totalUpah;

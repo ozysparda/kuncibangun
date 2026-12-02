@@ -53,6 +53,17 @@ export type SpecDinding = keyof typeof HARGA_DINDING;
 export type SpecLantai = keyof typeof HARGA_LANTAI;
 export type SpecCat = keyof typeof HARGA_CAT;
 
+/** Material tambahan kustom (di luar 6 spesifikasi inti), item RAB ekstra. */
+export type ExtraMaterial = {
+  nama: string;
+  satuan: string;
+  harga: number;
+  jumlah: number;
+  kategori?: string;
+};
+
+export const MAX_EXTRA_MATERIALS = 100;
+
 export type RabInput = {
   panjang: number;
   lebar: number;
@@ -62,6 +73,8 @@ export type RabInput = {
   specLantai: SpecLantai;
   specCat: SpecCat;
   rasioUpah: number;
+  /** Material tambahan kustom; opsional agar client & server identik. */
+  extraMaterials?: unknown;
 };
 
 export type RabBreakdownItem = {
@@ -83,6 +96,8 @@ export type RabResult = {
   biayaDinding: number;
   biayaLantai: number;
   biayaCat: number;
+  /** Total material tambahan kustom. */
+  biayaEkstra: number;
   totalMaterial: number;
   totalUpah: number;
   totalRAB: number;
@@ -98,6 +113,29 @@ export type RabResult = {
 export function safeNumber(value: unknown, fallback = 0): number {
   const n = typeof value === "number" ? value : Number(value);
   return Number.isFinite(n) ? n : fallback;
+}
+
+/** Bersihkan input material tambahan (dipakai client & server identik). */
+export function sanitizeExtraMaterials(input: unknown): ExtraMaterial[] {
+  if (!Array.isArray(input)) return [];
+  const out: ExtraMaterial[] = [];
+  for (const raw of input) {
+    if (out.length >= MAX_EXTRA_MATERIALS) break;
+    if (!raw || typeof raw !== "object") continue;
+    const item = raw as Record<string, unknown>;
+    const nama = String(item.nama ?? "").trim().slice(0, 120);
+    const satuan = String(item.satuan ?? "").trim().slice(0, 30) || "unit";
+    const harga = Math.max(0, Math.round(safeNumber(item.harga)));
+    const jumlah = Math.max(0, safeNumber(item.jumlah, 1));
+    if (!nama) continue;
+    const kategoriRaw = item.kategori;
+    const kategori =
+      kategoriRaw === undefined || kategoriRaw === null || kategoriRaw === ""
+        ? undefined
+        : String(kategoriRaw).trim().slice(0, 40);
+    out.push({ nama, satuan, harga, jumlah, kategori });
+  }
+  return out;
 }
 
 export function hitungRAB(input: RabInput): RabResult {
@@ -124,7 +162,19 @@ export function hitungRAB(input: RabInput): RabResult {
   const biayaLantai = Math.round(luasLantai * HARGA_LANTAI[specLantai]);
   const biayaCat = Math.round(luasDinding * HARGA_CAT[specCat]);
 
-  const totalMaterial = biayaSemen + biayaPasir + biayaDinding + biayaLantai + biayaCat;
+  // Material tambahan kustom: subtotal = jumlah × harga, lalu ikut ke total material & upah.
+  const extraMaterials = sanitizeExtraMaterials(input.extraMaterials);
+  const extraItems: RabBreakdownItem[] = extraMaterials.map((material, index) => ({
+    key: `extra_${index}`,
+    label: material.nama,
+    volume: material.jumlah,
+    satuan: material.satuan,
+    hargaSatuan: material.harga,
+    subtotal: Math.round(material.jumlah * material.harga),
+  }));
+  const biayaEkstra = extraItems.reduce((sum, item) => sum + item.subtotal, 0);
+
+  const totalMaterial = biayaSemen + biayaPasir + biayaDinding + biayaLantai + biayaCat + biayaEkstra;
   const totalUpah = Math.round(totalMaterial * rasioUpah);
   const totalRAB = totalMaterial + totalUpah;
 
@@ -173,6 +223,7 @@ export function hitungRAB(input: RabInput): RabResult {
       hargaSatuan: HARGA_CAT[specCat],
       subtotal: biayaCat,
     },
+    ...extraItems,
     {
       key: "upah",
       label: "Upah Tukang",
@@ -223,6 +274,7 @@ export function hitungRAB(input: RabInput): RabResult {
     biayaDinding,
     biayaLantai,
     biayaCat,
+    biayaEkstra,
     totalMaterial,
     totalUpah,
     totalRAB,

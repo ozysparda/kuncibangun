@@ -11,7 +11,7 @@ import {
   canManageProject,
   parseNumber,
 } from "@/lib/authz";
-import { hitungRAB, type SpecCat, type SpecDinding, type SpecLantai } from "@/lib/rab-calculator";
+import { hitungRAB, sanitizeExtraMaterials, type SpecCat, type SpecDinding, type SpecLantai } from "@/lib/rab-calculator";
 import { catatAudit } from "@/lib/audit";
 
 export const dynamic = "force-dynamic";
@@ -75,7 +75,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     }
 
     const isAdmin = user.role === "ADMIN";
-    const financialKeys = ["panjang", "lebar", "tinggi", "batasAnggaran", "specDinding", "specLantai", "specCat", "rasioUpah"];
+    const financialKeys = ["panjang", "lebar", "tinggi", "batasAnggaran", "specDinding", "specLantai", "specCat", "rasioUpah", "extraMaterials"];
     const wantsFinancialChange = financialKeys.some((key) => key in body);
 
     if (wantsFinancialChange && project.rabLocked && !isAdmin) {
@@ -119,6 +119,11 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     if ("specDinding" in body) data.specDinding = specDinding;
     if ("specLantai" in body) data.specLantai = specLantai;
     if ("specCat" in body) data.specCat = specCat;
+
+    const extraMaterials = sanitizeExtraMaterials(
+      "extraMaterials" in body ? body.extraMaterials : (project.extraMaterials as unknown),
+    );
+    if ("extraMaterials" in body) data.extraMaterials = extraMaterials;
 
     let tukangId = project.tukangId;
     if ("tukangId" in body) {
@@ -168,6 +173,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
       specDinding,
       specLantai,
       specCat,
+      extraMaterials,
     });
     data.totalMaterial = rab.totalMaterial;
     data.totalUpah = rab.totalUpah;

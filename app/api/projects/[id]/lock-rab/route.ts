@@ -8,7 +8,7 @@ import {
   serverError,
   canManageProject,
 } from "@/lib/authz";
-import { hitungRAB } from "@/lib/rab-calculator";
+import { hitungRAB, sanitizeExtraMaterials } from "@/lib/rab-calculator";
 import { MILESTONE_TEMPLATE } from "@/lib/constants";
 import { catatAudit } from "@/lib/audit";
 
@@ -43,6 +43,7 @@ export async function POST(_request: NextRequest, { params }: Params) {
       specDinding: project.specDinding,
       specLantai: project.specLantai,
       specCat: project.specCat,
+      extraMaterials: sanitizeExtraMaterials(project.extraMaterials),
     });
 
     const milestones = MILESTONE_TEMPLATE.map((tpl) => ({

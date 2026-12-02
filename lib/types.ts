@@ -40,6 +40,14 @@ export type TukangClient = {
   } | null;
 };
 
+export type ExtraMaterialClient = {
+  nama: string;
+  satuan: string;
+  harga: number;
+  jumlah: number;
+  kategori?: string;
+};
+
 export type ProjectClient = {
   id: string;
   pemilikId: string;
@@ -53,6 +61,8 @@ export type ProjectClient = {
   specLantai: "keramik" | "granit";
   specCat: "cat_standar" | "cat_premium";
   rasioUpah: number;
+  /** Material tambahan kustom (item RAB ekstra). */
+  extraMaterials: ExtraMaterialClient[];
   totalMaterial: number;
   totalUpah: number;
   rabLocked: boolean;
@@ -69,6 +79,7 @@ export function mapProject(raw: any): ProjectClient {
   return {
     ...raw,
     tukang: raw.tukang ?? null,
+    extraMaterials: Array.isArray(raw.extraMaterials) ? raw.extraMaterials : [],
     milestones: (raw.milestones ?? []).map((m: any) => ({
       ...m,
       checklist: Array.isArray(m.checklist) ? m.checklist : [],
