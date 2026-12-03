@@ -12,7 +12,7 @@ export async function GET() {
     if (!user) return unauthorized();
 
     const where =
-      user.role === "ADMIN"
+      user.role === "ADMIN" || user.role === "PENGAWAS"
         ? {}
         : user.role === "TUKANG"
           ? { tukangId: user.id }

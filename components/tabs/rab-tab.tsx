@@ -33,6 +33,7 @@ import {
 import type { ProjectClient } from "@/lib/types";
 import type { ActionResult } from "@/components/project-workspace";
 import { ConfirmDialog } from "@/components/ui";
+import { MaterialUsageSection } from "@/components/material-usage-section";
 
 type FormState = {
   panjang: number;
@@ -598,6 +599,8 @@ export function RabTab({
       </div>
 
       <MaterialCatalog />
+
+      <MaterialUsageSection projectId={project.id} />
 
       <ConfirmDialog
         open={confirmLock}

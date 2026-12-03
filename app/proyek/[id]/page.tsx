@@ -37,6 +37,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
   const user = session.user;
   const bolehLihat =
     user.role === "ADMIN" ||
+    user.role === "PENGAWAS" ||
     project.pemilikId === user.id ||
     (!!project.tukangId && project.tukangId === user.id);
   if (!bolehLihat) notFound();

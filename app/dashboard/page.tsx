@@ -27,9 +27,10 @@ export default async function DashboardPage() {
 
   const user = session.user;
   const isTukang = user.role === "TUKANG";
+  const isPengawas = user.role === "PENGAWAS";
 
   const projects = await prisma.project.findMany({
-    where: isTukang ? { tukangId: user.id } : { pemilikId: user.id },
+    where: isTukang ? { tukangId: user.id } : isPengawas ? {} : { pemilikId: user.id },
     orderBy: { updatedAt: "desc" },
     include: {
       pemilik: { select: { name: true } },
@@ -69,7 +70,7 @@ export default async function DashboardPage() {
               : "Hitung RAB, pilih mandor terverifikasi, dan kunci upah di escrow sebelum pekerjaan dimulai."}
           </p>
         </div>
-        {!isTukang ? (
+        {!isTukang && !isPengawas ? (
           <Link href="/proyek/baru" className="btn-primary shrink-0">
             <Plus className="h-4 w-4" /> Buat Proyek Baru
           </Link>

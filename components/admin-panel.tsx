@@ -225,6 +225,7 @@ export function AdminPanel({
               <option value="ADMIN">Admin</option>
               <option value="PEMILIK">Pemilik</option>
               <option value="TUKANG">Mandor</option>
+              <option value="PENGAWAS">Pengawas</option>
             </select>
           </div>
 
@@ -524,8 +525,9 @@ function RoleBadge({ role }: { role: Role }) {
     ADMIN: "bg-amber-50 text-amber-700",
     PEMILIK: "bg-navy-50 text-navy",
     TUKANG: "bg-green-50 text-green-700",
+    PENGAWAS: "bg-blue-50 text-blue-700",
   };
-  const label: Record<Role, string> = { ADMIN: "Admin", PEMILIK: "Pemilik", TUKANG: "Mandor" };
+  const label: Record<Role, string> = { ADMIN: "Admin", PEMILIK: "Pemilik", TUKANG: "Mandor", PENGAWAS: "Pengawas" };
   return (
     <span className={`badge ${map[role]}`}>
       {role === "ADMIN" ? <ShieldCheck className="h-3 w-3" /> : role === "TUKANG" ? <HardHat className="h-3 w-3" /> : null}
@@ -623,6 +625,7 @@ function UserModal({
             >
               <option value="PEMILIK">Pemilik</option>
               <option value="TUKANG">Mandor</option>
+              <option value="PENGAWAS">Pengawas</option>
               <option value="ADMIN">Admin</option>
             </select>
           </div>

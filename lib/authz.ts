@@ -57,9 +57,18 @@ export function canWorkOnProject(
 ) {
   return (
     user.role === "ADMIN" ||
+    user.role === "PENGAWAS" ||
     project.pemilikId === user.id ||
     (!!project.tukangId && project.tukangId === user.id)
   );
+}
+
+/** Boleh mencatat penghabisan material (pengawas/admin/pemilik/mandor). */
+export function canInputMaterialUsage(
+  user: SessionUser,
+  project: { pemilikId: string; tukangId: string | null },
+) {
+  return canManageProject(user, project) || canWorkOnProject(user, project);
 }
 
 export function parseNumber(value: unknown, fallback: number) {

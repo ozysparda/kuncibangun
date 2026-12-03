@@ -34,6 +34,24 @@ async function main() {
     },
   });
 
+  const pengawas = await prisma.user.upsert({
+    where: { email: "pengawas@kuncibangun.id" },
+    update: { name: "Pak Pengawas", role: Role.PENGAWAS, passwordHash },
+    create: {
+      name: "Pak Pengawas",
+      email: "pengawas@kuncibangun.id",
+      passwordHash,
+      role: Role.PENGAWAS,
+    },
+  });
+  console.log("Pengawas:", pengawas.email);
+
+  await prisma.user.upsert({
+    where: { email: "publik@kuncibangun.id" },
+    update: {},
+    create: { name: "Publik / Pelanggan", email: "publik@kuncibangun.id", passwordHash, role: Role.PEMILIK },
+  });
+
   const tukangSeeds = [
     {
       name: "Pak Budi Santoso",

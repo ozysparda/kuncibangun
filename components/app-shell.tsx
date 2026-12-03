@@ -8,6 +8,7 @@ const ROLE_LABEL: Record<Role, string> = {
   ADMIN: "Admin",
   PEMILIK: "Pemilik Proyek",
   TUKANG: "Mandor",
+  PENGAWAS: "Pengawas",
 };
 
 export function AppShell({
